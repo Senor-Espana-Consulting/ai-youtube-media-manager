@@ -1,0 +1,87 @@
+# AI YouTube Media Manager
+#
+# No source code needed — all images are pulled from GitHub Container Registry.
+#
+# Quick start:
+#   cp .env.example .env        # configure your LLM provider and API keys
+#   docker compose up -d        # pull images and start
+#
+# Pin a specific release:
+#   APP_VERSION=v1.0.0 docker compose up -d
+
+services:
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: yt-manager-ollama
+    ports:
+      - "11435:11435"
+    volumes:
+      - ./data/ollama:/root/.ollama
+    restart: unless-stopped
+    # NOTE: For GPU support on Linux uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: yt-manager-ollama-init
+    depends_on:
+      - ollama
+    volumes:
+      - ./data/ollama:/root/.ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11435
+    entrypoint: >
+      sh -c "
+        sleep 5 &&
+        ollama pull mistral:7b &&
+        ollama pull nomic-embed-text &&
+        echo 'Models pulled successfully'
+      "
+    restart: "no"
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: yt-manager-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - ./data/qdrant:/qdrant/storage
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/senor-espana-consulting/ai-youtube-download-manager/backend:${APP_VERSION:-latest}
+    container_name: yt-manager-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/downloads:/app/downloads
+      - ./data/db:/app/db
+    env_file:
+      - .env
+    environment:
+      - OLLAMA_HOST=http://ollama:11435
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+    depends_on:
+      - qdrant
+      - ollama
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/senor-espana-consulting/ai-youtube-download-manager/frontend:${APP_VERSION:-latest}
+    container_name: yt-manager-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    restart: unless-stopped
