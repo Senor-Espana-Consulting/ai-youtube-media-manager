@@ -57,16 +57,16 @@ Once `Models pulled successfully` appears, open **http://localhost:5173**.
 
 ## LLM Provider Options
 
-The app supports four AI providers. Set `LLM_PROVIDER` in your `.env`:
+The app supports four AI providers:
 
 | Provider | `LLM_PROVIDER` value | API key required | Notes |
 |---|---|---|---|
-| Ollama (local) | `ollama` | No | Default — fully private, runs on your machine |
+| Ollama (local) | `ollama` | No | Default already set — fully private, runs on your machine |
 | Google Gemini | `gemini` | Yes | Free tier available at aistudio.google.com |
 | OpenAI | `openai` | Yes | GPT-4o-mini recommended for cost |
 | Anthropic | `anthropic` | Yes | Claude Haiku for speed, Sonnet/Opus for quality |
 
-You can also set `LLM_FALLBACK_PROVIDER` to a second provider that kicks in automatically if the primary is unavailable.
+You can set the other LLM providers inside the application. 
 
 ---
 
@@ -77,7 +77,7 @@ You can also set `LLM_FALLBACK_PROVIDER` to a second provider that kicks in auto
 | App | http://localhost:5173 |
 | API docs | http://localhost:8000/docs |
 | Qdrant UI | http://localhost:6333/dashboard |
-| Ollama | http://localhost:11434 |
+| Ollama | http://localhost:11435 |
 
 ---
 
@@ -151,7 +151,7 @@ deploy:
 
 ```
 Browser → React (5173) → FastAPI (8000) → SQLite + Qdrant (6333)
-                                        ↘ Ollama (11434) or cloud LLM API
+                                        ↘ Ollama (11435) or cloud LLM API
 ```
 
 Five containers, zero external dependencies beyond the LLM API key of your choice.
